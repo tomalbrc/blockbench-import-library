@@ -1,7 +1,5 @@
 package de.tomalbrc.bil.core.model;
 
-import com.mojang.brigadier.CommandDispatcher;
-import de.tomalbrc.bil.BIL;
 import de.tomalbrc.bil.core.holder.base.AbstractAnimationHolder;
 import de.tomalbrc.bil.util.command.ParsedCommand;
 import eu.pb4.polymer.virtualentity.api.attachment.HolderAttachment;
@@ -26,10 +24,10 @@ public record Frame(
         @Nullable SoundEvent soundEffect,
         @Nullable Particle particleEffect
 ) {
-    private static boolean satisfiesConditions(ParsedCommand[] conditions, CommandDispatcher<CommandSourceStack> dispatcher, CommandSourceStack source) {
+    private static boolean satisfiesConditions(ParsedCommand[] conditions, CommandSourceStack source) {
         if (conditions != null) {
             for (ParsedCommand condition : conditions) {
-                if (condition.execute(dispatcher, source) <= 0) {
+                if (condition.execute(source) <= 0) {
                     return false;
                 }
             }
@@ -42,7 +40,6 @@ public record Frame(
     }
 
     public void runEffects(ServerPlayer serverPlayer, AbstractAnimationHolder holder) {
-        CommandDispatcher<CommandSourceStack> dispatcher = BIL.SERVER.getCommands().getDispatcher();
         CommandSourceStack source = holder.createCommandSourceStack().withPermission(PermissionSet.ALL_PERMISSIONS).withSuppressedOutput();
 
         if (this.soundEffect != null) {
@@ -63,15 +60,15 @@ public record Frame(
         }
 
         if (this.variant != null) {
-            if (satisfiesConditions(this.variant.conditions, dispatcher, source)) {
+            if (satisfiesConditions(this.variant.conditions, source)) {
                 holder.getVariantController().setVariant(this.variant.uuid);
             }
         }
 
         if (this.commands != null && this.commands.commands.length > 0) {
-            if (satisfiesConditions(this.commands.conditions, dispatcher, source)) {
+            if (satisfiesConditions(this.commands.conditions, source)) {
                 for (ParsedCommand command : this.commands.commands) {
-                    command.execute(dispatcher, source);
+                    command.execute(source);
                 }
             }
         }

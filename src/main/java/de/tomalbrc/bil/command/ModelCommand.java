@@ -2,9 +2,6 @@ package de.tomalbrc.bil.command;
 
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -24,6 +21,12 @@ import de.tomalbrc.bil.util.Utils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -42,7 +45,7 @@ public class ModelCommand {
     private static final String ANIMATION = "animation";
 
     public static ArgumentBuilder<CommandSourceStack, ?> register() {
-        var builder = Commands.literal("model").requires(Permissions.require("bil.command.model", 2));
+        var builder = Commands.literal("model").requires(Permissions.require(Identifier.fromNamespaceAndPath("bil", "command.model"), 2));
 
         // Create model command
         builder.then(modelCreator());
@@ -117,10 +120,10 @@ public class ModelCommand {
     private static ArgumentBuilder<CommandSourceStack, ?> modelCreator() {
         var builder = Commands.literal("create");
 
-        builder.then(Commands.argument("model", StringArgumentType.greedyString())
+        builder.then(Commands.argument("model", StringArgument.greedyString())
                 .executes(context -> spawnModel(
                         context.getSource(),
-                        StringArgumentType.getString(context, "model")
+                        StringArgument.getString(context, "model")
                 ))
         );
 
@@ -130,9 +133,9 @@ public class ModelCommand {
     private static ArgumentBuilder<CommandSourceStack, ?> scaleManipulator() {
         var builder = Commands.literal("scale");
 
-        builder.then(Commands.argument("scale", FloatArgumentType.floatArg(0.01f))
+        builder.then(Commands.argument("scale", FloatArgument.floatArg(0.01f))
                 .executes(context -> {
-                    float scale = FloatArgumentType.getFloat(context, "scale");
+                    float scale = FloatArgument.getFloat(context, "scale");
                     return manipulateModels(
                             context.getSource(),
                             EntityArgument.getEntities(context, TARGETS),
@@ -147,9 +150,9 @@ public class ModelCommand {
     private static ArgumentBuilder<CommandSourceStack, ?> colorManipulator() {
         var builder = Commands.literal("color");
 
-        builder.then(Commands.argument("color", StringArgumentType.word())
+        builder.then(Commands.argument("color", StringArgument.word())
                 .executes(context -> {
-                    int color = convertHexCode(StringArgumentType.getString(context, "color"));
+                    int color = convertHexCode(StringArgument.getString(context, "color"));
                     return manipulateModels(
                             context.getSource(),
                             EntityArgument.getEntities(context, TARGETS),
@@ -164,10 +167,10 @@ public class ModelCommand {
     private static ArgumentBuilder<CommandSourceStack, ?> variantManipulator() {
         var builder = Commands.literal("variant");
 
-        builder.then(Commands.argument("variant", StringArgumentType.word())
+        builder.then(Commands.argument("variant", StringArgument.word())
                 .suggests(availableVariants())
                 .executes(context -> {
-                    String variant = StringArgumentType.getString(context, "variant");
+                    String variant = StringArgument.getString(context, "variant");
                     return manipulateModels(
                             context.getSource(),
                             EntityArgument.getEntities(context, TARGETS),
@@ -189,10 +192,10 @@ public class ModelCommand {
     private static ArgumentBuilder<CommandSourceStack, ?> animationManipulator() {
         var builder = Commands.literal("animation");
 
-        builder.then(Commands.argument(ANIMATION, StringArgumentType.word())
+        builder.then(Commands.argument(ANIMATION, StringArgument.word())
                 .suggests(availableAnimations())
                 .executes(context -> {
-                    String animation = StringArgumentType.getString(context, ANIMATION);
+                    String animation = StringArgument.getString(context, ANIMATION);
                     return manipulateModels(
                             context.getSource(),
                             EntityArgument.getEntities(context, TARGETS),
@@ -201,17 +204,17 @@ public class ModelCommand {
                 })
                 .then(Commands.literal("play")
                         .executes(context -> {
-                            String animation = StringArgumentType.getString(context, ANIMATION);
+                            String animation = StringArgument.getString(context, ANIMATION);
                             return manipulateModels(
                                     context.getSource(),
                                     EntityArgument.getEntities(context, TARGETS),
                                     (holder) -> holder.getAnimator().playAnimation(animation)
                             );
                         })
-                        .then(Commands.argument("priority", IntegerArgumentType.integer())
+                        .then(Commands.argument("priority", IntegerArgument.integer())
                                 .executes(context -> {
-                                    String animation = StringArgumentType.getString(context, ANIMATION);
-                                    int priority = IntegerArgumentType.getInteger(context, "priority");
+                                    String animation = StringArgument.getString(context, ANIMATION);
+                                    int priority = IntegerArgument.getInteger(context, "priority");
                                     return manipulateModels(
                                             context.getSource(),
                                             EntityArgument.getEntities(context, TARGETS),
@@ -221,10 +224,10 @@ public class ModelCommand {
                         )
                 )
                 .then(Commands.literal("set-frame")
-                        .then(Commands.argument("frame", IntegerArgumentType.integer())
+                        .then(Commands.argument("frame", IntegerArgument.integer())
                                 .executes(context -> {
-                                    String animation = StringArgumentType.getString(context, ANIMATION);
-                                    int frame = IntegerArgumentType.getInteger(context, "frame");
+                                    String animation = StringArgument.getString(context, ANIMATION);
+                                    int frame = IntegerArgument.getInteger(context, "frame");
                                     return manipulateModels(
                                             context.getSource(),
                                             EntityArgument.getEntities(context, TARGETS),
@@ -235,7 +238,7 @@ public class ModelCommand {
                 )
                 .then(Commands.literal("pause")
                         .executes(context -> {
-                            String animation = StringArgumentType.getString(context, ANIMATION);
+                            String animation = StringArgument.getString(context, ANIMATION);
                             return manipulateModels(
                                     context.getSource(),
                                     EntityArgument.getEntities(context, TARGETS),
@@ -245,7 +248,7 @@ public class ModelCommand {
                 )
                 .then(Commands.literal("stop")
                         .executes(context -> {
-                            String animation = StringArgumentType.getString(context, ANIMATION);
+                            String animation = StringArgument.getString(context, ANIMATION);
                             return manipulateModels(
                                     context.getSource(),
                                     EntityArgument.getEntities(context, TARGETS),
@@ -259,18 +262,18 @@ public class ModelCommand {
     }
 
     private static SuggestionProvider<CommandSourceStack> availableAnimations() {
-        return (ctx, builder) -> {
+        return SuggestionProviders.serverOnly((server, ctx, builder) -> {
             forEachModel(ctx, model -> {
                 for (String animation : model.animations().keySet()) {
                     builder.suggest(animation);
                 }
             });
             return builder.buildFuture();
-        };
+        });
     }
 
     private static SuggestionProvider<CommandSourceStack> availableVariants() {
-        return (ctx, builder) -> {
+        return SuggestionProviders.serverOnly((server, ctx, builder) -> {
             builder.suggest("default");
             forEachModel(ctx, model -> {
                 for (Variant variant : model.variants().values()) {
@@ -278,12 +281,12 @@ public class ModelCommand {
                 }
             });
             return builder.buildFuture();
-        };
+        });
     }
 
-    private static void forEachModel(CommandContext<CommandSourceStack> ctx, Consumer<Model> consumer) throws CommandSyntaxException {
-        // Make sure to only call this when we have the target context already.
-        for (Entity entity : EntityArgument.getEntities(ctx, TARGETS)) {
+    private static void forEachModel(CommandContext<? extends SuggestionContext> ctx, Consumer<Model> consumer) throws CommandSyntaxException {
+        EntitySelector selector = ctx.getArgument(TARGETS, EntitySelector.class);
+        for (Entity entity : selector.findSuggestions(ctx.getSource().server(), ctx.getSource()).toList()) {
             AnimatedEntityHolder holder = AnimatedEntity.getHolder(entity);
             if (holder != null) {
                 consumer.accept(holder.getModel());

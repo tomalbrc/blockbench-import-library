@@ -1,5 +1,5 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.15-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
     id 'com.gradleup.shadow' version '9.3.1'
     id 'maven-publish'
     id 'net.darkhax.curseforgegradle' version '1.3.32'
@@ -42,7 +42,7 @@ dependencies {
 
     // Molang
     shade("gg.moonflower:molang-compiler:${project.molang_compiler_version}")
-    implementation include('me.lucko:fabric-permissions-api:0.7.0')
+    implementation include('me.lucko:fabric-permissions-api:0.7.2')
 }
 
 shadowJar {
